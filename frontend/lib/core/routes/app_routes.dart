@@ -30,7 +30,9 @@ class AppRoutes {
       case register:
         return MaterialPageRoute(builder: (_) => const RegisterScreen());
       case home:
-        return MaterialPageRoute(builder: (_) => const HomeScreen());
+        return MaterialPageRoute(
+          builder: (_) => HomeScreen(isGuest: settings.arguments == true),
+        );
       case explore:
         return MaterialPageRoute(builder: (_) => const ExploreScreen());
       case market:

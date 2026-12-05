@@ -160,3 +160,21 @@ app.*.map.json
 # Environment files
 .env
 .env.*
+!.env.example
+
+# Firebase project configuration
+/frontend/firebase.json
+/frontend/lib/firebase_options.dart
+/frontend/android/app/google-services.json
+/frontend/ios/Runner/GoogleService-Info.plist
+
+# Private credentials and signing keys
+**/secrets/
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.keystore
+*service-account*.json
+*service_account*.json

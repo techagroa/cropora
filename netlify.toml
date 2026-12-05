@@ -1,0 +1,3 @@
+[build]
+command = "bash frontend/scripts/build-netlify.sh"
+publish = "frontend/build/web"
