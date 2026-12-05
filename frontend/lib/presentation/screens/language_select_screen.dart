@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constant/app_colors.dart';
 import '../../core/constant/app_images.dart';
+import '../../core/routes/app_routes.dart';
 
 class LanguageSelectScreen extends StatefulWidget {
   const LanguageSelectScreen({super.key});
@@ -77,12 +78,16 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Text(
-                                'Cropora',
-                                style: TextStyle(
-                                  color: AppColors.primaryTextColor,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
+                              const Flexible(
+                                child: Text(
+                                  'Cropora',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.primaryTextColor,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -175,7 +180,7 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
                       height: 50,
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.pushNamed(context, '/login');
+                          Navigator.pushNamed(context, AppRoutes.login);
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryAppColor,
@@ -205,7 +210,11 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
                       height: 50,
                       child: OutlinedButton(
                         onPressed: () {
-                          Navigator.pushNamed(context, '/home');
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.home,
+                            arguments: true,
+                          );
                         },
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(
@@ -248,74 +257,93 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
   }) {
     final bool isSelected = _selectedLanguageIndex == index;
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedLanguageIndex = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: double.infinity,
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE8F5E9) : Colors.white,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 240;
+        return InkWell(
+          onTap: () {
+            setState(() {
+              _selectedLanguageIndex = index;
+            });
+          },
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primaryAppColor
-                : const Color(0xFFE0E0E0),
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            // Primary language
-            Text(
-              primaryLabel,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: AppColors.primaryTextColor,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: double.infinity,
+            height: 52,
+            padding: EdgeInsets.symmetric(horizontal: isCompact ? 8 : 16),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFFE8F5E9) : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? AppColors.primaryAppColor
+                    : const Color(0xFFE0E0E0),
+                width: isSelected ? 1.5 : 1,
               ),
             ),
-
-            // Secondary language
-            if (secondaryLabel.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Text(
-                secondaryLabel,
-                style: const TextStyle(fontSize: 14, color: Colors.grey),
-              ),
-            ],
-
-            const Spacer(),
-
-            // Selected / unselected indicator
-            if (isSelected)
-              Container(
-                width: 20,
-                height: 20,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryAppColor,
-                  shape: BoxShape.circle,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: primaryLabel,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.w600,
+                            color: AppColors.primaryTextColor,
+                          ),
+                        ),
+                        if (secondaryLabel.isNotEmpty)
+                          TextSpan(
+                            text: '  $secondaryLabel',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey,
+                            ),
+                          ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                child: const Icon(Icons.check, color: Colors.white, size: 14),
-              )
-            else
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.grey.shade400, width: 1.5),
-                ),
-              ),
-          ],
-        ),
-      ),
+                SizedBox(width: isCompact ? 6 : 8),
+                if (isSelected)
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryAppColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.grey.shade400,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,14 +1,34 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constant/app_colors.dart';
 import '../../../core/constant/app_images.dart';
+import '../../../core/utils/user_display_name.dart';
+import '../language_select_screen.dart';
 import '../../../widgets/bottom_navigation.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.isGuest = false});
+
+  final bool isGuest;
 
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null && !isGuest) {
+      return const LanguageSelectScreen();
+    }
+
+    final name = user == null
+        ? 'Guest'
+        : userDisplayName(
+            isAuthenticated: true,
+            displayName: user.displayName,
+            email: user.email,
+          );
+    final greeting = greetingForHour(DateTime.now().hour);
+    final avatarLetter = String.fromCharCode(name.runes.first).toUpperCase();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F4),
       body: SafeArea(
@@ -21,79 +41,72 @@ class HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: const [
-                          Text(
-                            'Good morning, Guest ',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryTextColor,
-                            ),
-                          ),
-                          Text('👋', style: TextStyle(fontSize: 18)),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: const [
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: 14,
-                            color: Colors.grey,
-                          ),
-                          SizedBox(width: 2),
-                          Text(
-                            'Sri Lanka',
-                            style: TextStyle(fontSize: 13, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Stack(
-                        children: [
-                          IconButton(
-                            onPressed: () {
-                              Navigator.pushNamed(context, '/notifications');
-                            },
-                            icon: const Icon(
-                              Icons.notifications_none_outlined,
-                              size: 26,
-                            ),
-                          ),
-                          Positioned(
-                            right: 8,
-                            top: 8,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Text(
-                                '2',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '$greeting, $name',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 20,
                                   fontWeight: FontWeight.bold,
+                                  color: AppColors.primaryTextColor,
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            const Text('👋', style: TextStyle(fontSize: 18)),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 14,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(width: 2),
+                            Text(
+                              'Sri Lanka',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Notifications are not available yet.',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.notifications_none_outlined,
+                          size: 26,
+                        ),
                       ),
-                      const CircleAvatar(
+                      CircleAvatar(
                         backgroundColor: AppColors.primaryAppColor,
                         radius: 18,
                         child: Text(
-                          'G',
-                          style: TextStyle(
+                          avatarLetter,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                           ),
