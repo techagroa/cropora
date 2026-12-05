@@ -36,6 +36,14 @@ The setup command creates Firebase config files on your computer. Git does not
 include these files, so each developer must run the setup. Extra setup is needed
 to run the app on desktop.
 
+### Netlify builds
+
+For Netlify, set the `FIREBASE_OPTIONS` environment variable to the contents of
+the generated `frontend/lib/firebase_options.dart` file. The Netlify build
+script writes it into place without printing its value, then builds the web
+app. Do not include private keys or service-account credentials: Firebase web
+configuration is bundled into the client app and is visible to users.
+
 ## Keep Firebase safe
 
 The Firebase API key used by the app is public. People can see it in the app.
