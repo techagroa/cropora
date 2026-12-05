@@ -19,10 +19,13 @@ firebase login
 dart pub global activate flutterfire_cli
 ```
 
-Open the `frontend/` folder, then run:
+Open the `frontend/` folder. Create `.env` from `.env.example`, fill in the
+Firebase client configuration from your Firebase project, and generate the
+Flutter options file:
 
 ```shell
-flutterfire configure --project=techagroa-cropora --platforms=web,android,ios
+cp .env.example .env
+dart scripts/generate_firebase_options.dart
 flutter pub get
 flutter run -d chrome
 ```
@@ -32,17 +35,17 @@ project must include an app for that platform.
 
 In Firebase Console, turn on **Authentication → Sign-in method → Email/Password**.
 
-The setup command creates Firebase config files on your computer. Git does not
-include these files, so each developer must run the setup. Extra setup is needed
-to run the app on desktop.
+The generated `lib/firebase_options.dart` and `.env` are not included in Git.
+Each developer must create their own `.env` and generate the options file.
+Extra setup is needed to run the app on desktop.
 
 ### Netlify builds
 
-For Netlify, set the `FIREBASE_OPTIONS` environment variable to the contents of
-the generated `frontend/lib/firebase_options.dart` file. The Netlify build
-script writes it into place without printing its value, then builds the web
-app. Do not include private keys or service-account credentials: Firebase web
-configuration is bundled into the client app and is visible to users.
+Set the `FIREBASE_*` variables from `frontend/.env.example` in Netlify's
+environment settings. The build generates `firebase_options.dart` before
+compiling. Firebase client configuration is bundled into the app and visible to
+users; these variables do not make it secret. Never put service-account
+credentials or private keys in the frontend or its environment.
 
 ## Keep Firebase safe
 
