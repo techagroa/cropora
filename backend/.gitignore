@@ -1,0 +1,8 @@
+dataset
+temp
+
+# CNN model
+model/*.keras
+
+# TensorBoard log files
+logs
