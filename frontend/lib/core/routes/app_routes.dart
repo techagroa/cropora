@@ -10,6 +10,7 @@ import '../../presentation/screens/navigations/explore_screen.dart';
 import '../../presentation/screens/navigations/home_screen.dart';
 import '../../presentation/screens/navigations/market_screen.dart';
 import '../../presentation/screens/navigations/profile_screen.dart';
+import '../../presentation/screens/plant_disease_screen.dart';
 
 class AppRoutes {
   static const String languageSelect = '/';
@@ -20,6 +21,7 @@ class AppRoutes {
   static const String market = '/market';
   static const String community = '/community';
   static const String profile = '/profile';
+  static const String plantDisease = '/plant-disease';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -41,6 +43,8 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const CommunityScreen());
       case profile:
         return MaterialPageRoute(builder: (_) => const ProfileScreen());
+      case plantDisease:
+        return MaterialPageRoute(builder: (_) => const PlantDiseaseScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
