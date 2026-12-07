@@ -166,6 +166,7 @@ app.*.map.json
 /frontend/firebase.json
 /frontend/firestore.rules
 /frontend/lib/firebase_options.dart
+/frontend/lib/app_config.dart
 /frontend/android/app/google-services.json
 /frontend/ios/Runner/GoogleService-Info.plist
 
@@ -181,4 +182,6 @@ app.*.map.json
 *service_account*.json
 
 .vscode
+.wrangler
 test
+*/temp/

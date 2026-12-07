@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cropora/app_config.dart';
 import 'package:cropora/core/models/plant_disease_prediction.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -18,10 +18,10 @@ class PlantDiseaseService {
   final bool _ownsClient;
 
   Future<PlantDiseasePrediction> predict(XFile image) async {
-    final baseUrl = await _loadApiBaseUrl();
+    final baseUrl = AppConfig.plantDiseaseApiUrl.trim();
     if (baseUrl.isEmpty) {
       throw const PlantDiseaseApiException(
-        'PLANT_DISEASE_API_URL is missing from frontend/.env.',
+        'PLANT_DISEASE_API_URL is missing from the app configuration.',
       );
     }
 
@@ -88,24 +88,6 @@ class PlantDiseaseService {
         'Could not read the classifier response: ${error.message}',
       );
     }
-  }
-
-  Future<String> _loadApiBaseUrl() async {
-    if (!dotenv.isInitialized) {
-      try {
-        await dotenv.load(fileName: '.env');
-      } on FileNotFoundError catch (error) {
-        throw PlantDiseaseApiException(
-          'Could not load frontend/.env: ${error.toString()}',
-        );
-      } on EmptyEnvFileError catch (error) {
-        throw PlantDiseaseApiException(
-          'Could not load frontend/.env: ${error.toString()}',
-        );
-      }
-    }
-
-    return (dotenv.env['PLANT_DISEASE_API_URL'] ?? '').trim();
   }
 
   void dispose() {
