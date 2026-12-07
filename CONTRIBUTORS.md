@@ -35,17 +35,19 @@ project must include an app for that platform.
 
 In Firebase Console, turn on **Authentication → Sign-in method → Email/Password**.
 
-The generated `lib/firebase_options.dart` and `.env` are not included in Git.
-Each developer must create their own `.env` and generate the options file.
+The generated `lib/firebase_options.dart`, `lib/app_config.dart`, and `.env`
+are not included in Git. Each developer must create their own `.env` and
+generate the options files. Run the generator again after changing `.env`.
 Extra setup is needed to run the app on desktop.
 
 ### Netlify builds
 
-Set the `FIREBASE_*` variables from `frontend/.env.example` in Netlify's
-environment settings. The build generates `firebase_options.dart` before
-compiling. Firebase client configuration is bundled into the app and visible to
-users; these variables do not make it secret. Never put service-account
-credentials or private keys in the frontend or its environment.
+Set the `FIREBASE_*` variables from `frontend/.env.example` and
+`PLANT_DISEASE_API_URL` in Netlify's environment settings. The build generates
+`firebase_options.dart` and `app_config.dart` before compiling; it does not
+publish `.env` as a web asset. Client configuration is bundled into the app and
+visible to users, so these variables do not make it secret. Never put
+service-account credentials or private keys in the frontend or its environment.
 
 ## Keep Firebase safe
 

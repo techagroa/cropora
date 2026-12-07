@@ -44,6 +44,13 @@ void main() {
   }
 
   File('lib/firebase_options.dart').writeAsStringSync(_generate(values));
+  File('lib/app_config.dart').writeAsStringSync(
+    _generateAppConfig(
+      environment['PLANT_DISEASE_API_URL'] ??
+          localValues['PLANT_DISEASE_API_URL'] ??
+          '',
+    ),
+  );
 }
 
 Map<String, String> _readDotEnv() {
@@ -83,6 +90,13 @@ Map<String, String> _readDotEnv() {
 }
 
 String _dartString(String value) => jsonEncode(value).replaceAll(r'$', r'\$');
+
+String _generateAppConfig(String plantDiseaseApiUrl) =>
+    '''
+class AppConfig {
+  static const String plantDiseaseApiUrl = ${_dartString(plantDiseaseApiUrl)};
+}
+''';
 
 String _generate(Map<String, String> values) {
   String value(String key) => _dartString(values[key]!);
