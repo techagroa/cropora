@@ -164,6 +164,7 @@ app.*.map.json
 
 # Firebase project configuration
 /frontend/firebase.json
+/frontend/firestore.rules
 /frontend/lib/firebase_options.dart
 /frontend/android/app/google-services.json
 /frontend/ios/Runner/GoogleService-Info.plist
@@ -178,3 +179,6 @@ app.*.map.json
 *.keystore
 *service-account*.json
 *service_account*.json
+
+.vscode
+test

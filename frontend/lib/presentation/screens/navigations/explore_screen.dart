@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constant/app_colors.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../widgets/bottom_navigation.dart';
 
 class ExploreScreen extends StatelessWidget {
@@ -29,6 +30,19 @@ class ExploreScreen extends StatelessWidget {
               const Text(
                 'All services for Sri Lankan farmers',
                 style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+
+              _buildSectionTitle('Plant Health'),
+              const SizedBox(height: 10),
+              _buildExploreCard(
+                icon: Icons.eco_outlined,
+                iconColor: AppColors.primaryAppColor,
+                iconBgColor: const Color(0xFFE8F5E9),
+                title: 'Plant Disease Checker',
+                subtitle: 'Identify possible diseases from a leaf photo',
+                onTap: () =>
+                    Navigator.pushNamed(context, AppRoutes.plantDisease),
               ),
               const SizedBox(height: 20),
 
@@ -142,11 +156,10 @@ class ExploreScreen extends StatelessWidget {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
