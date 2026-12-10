@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:cropora/app_config.dart';
 import 'package:cropora/core/models/plant_disease_prediction.dart';
+import 'package:cropora/core/services/local_db_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -74,7 +75,13 @@ class PlantDiseaseService {
         );
       }
 
-      return PlantDiseasePrediction.fromJson(body);
+      final prediction = PlantDiseasePrediction.fromJson(body);
+      await LocalDbService.instance.insertScanRecord(
+        disease: prediction.disease,
+        confidence: prediction.confidence,
+        classIndex: prediction.classIndex,
+      );
+      return prediction;
     } on TimeoutException {
       throw const PlantDiseaseApiException(
         'The classifier request timed out. Check the server and try again.',
