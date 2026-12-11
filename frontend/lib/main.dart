@@ -1,5 +1,6 @@
 import 'package:cropora/core/constant/app_colors.dart';
 import 'package:cropora/core/constant/app_constants.dart';
+import 'package:cropora/core/services/language_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -26,19 +27,25 @@ class CroporaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConstants.appName,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: AppColors.primaryAppColor,
-        scaffoldBackgroundColor: const Color(0xFFF4F7F4),
-        useMaterial3: true,
-      ),
-      home: _AuthGate(
-        authStateChanges:
-            authStateChanges ?? FirebaseAuth.instance.authStateChanges(),
-      ),
-      onGenerateRoute: AppRoutes.onGenerateRoute,
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.instance.currentLanguage,
+      builder: (context, language, _) {
+        return MaterialApp(
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          locale: language.locale,
+          theme: ThemeData(
+            primaryColor: AppColors.primaryAppColor,
+            scaffoldBackgroundColor: const Color(0xFFF4F7F4),
+            useMaterial3: true,
+          ),
+          home: _AuthGate(
+            authStateChanges:
+                authStateChanges ?? FirebaseAuth.instance.authStateChanges(),
+          ),
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+        );
+      },
     );
   }
 }
@@ -77,3 +84,4 @@ class _AuthGate extends StatelessWidget {
     );
   }
 }
+ஃ
