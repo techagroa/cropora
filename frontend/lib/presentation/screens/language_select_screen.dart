@@ -170,7 +170,8 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
                       secondaryLabel: 'Tamil',
                     ),
 
-
+                    const SizedBox(height: 10),
+                    
                     // Hindi
                     _buildLanguageCard(
                       index: 3,
