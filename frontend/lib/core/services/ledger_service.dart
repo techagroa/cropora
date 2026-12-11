@@ -36,34 +36,16 @@ class LedgerService {
   }
 
   Future<List<LedgerEntry>> getEntries() async {
-    final Database? db = await _dbService.database;
-    if (db == null) return <LedgerEntry>[];
-
-    await createTable(db);
-    final rows = await db.query('ledger_entries', orderBy: 'id DESC');
+    final rows = await _dbService.getLedgerRows();
     return rows.map(LedgerEntry.fromMap).toList();
   }
 
   Future<int> insertEntry(LedgerEntry entry) async {
-    final Database? db = await _dbService.database;
-    if (db == null) {
-      throw StateError('Local database is unavailable on this platform.');
-    }
-
-    await createTable(db);
-    return db.insert('ledger_entries', entry.toMap());
+    return _dbService.insertLedgerRow(entry.toMap());
   }
 
   Future<int> deleteEntry(int id) async {
-    final Database? db = await _dbService.database;
-    if (db == null) return 0;
-
-    await createTable(db);
-    return db.delete(
-      'ledger_entries',
-      where: 'id = ?',
-      whereArgs: <Object>[id],
-    );
+    return _dbService.deleteLedgerRow(id);
   }
 
   LedgerSummary computeSummary(List<LedgerEntry> entries) {

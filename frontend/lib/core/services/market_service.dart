@@ -28,9 +28,11 @@ class MarketService {
     String? id,
     required String title,
     required String category,
+    required String listingType,
     required String price,
     required String location,
     required XFile? image,
+    String sellerRole = 'Seller',
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -53,6 +55,8 @@ class MarketService {
     await document.set({
       'title': title,
       'category': category,
+      'listingType': listingType,
+      'sellerRole': sellerRole,
       'price': price,
       'location': location,
       'ownerId': user.uid,

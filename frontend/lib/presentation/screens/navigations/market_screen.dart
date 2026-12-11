@@ -302,10 +302,25 @@ class _MarketScreenState extends State<MarketScreen> {
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: _buildTag(
-                            item.category,
-                            const Color(0xFFE8F5E9),
-                            const Color(0xFF2E7D32),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              _buildTag(
+                                item.category,
+                                const Color(0xFFE8F5E9),
+                                const Color(0xFF2E7D32),
+                              ),
+                              _buildTag(
+                                item.listingType,
+                                item.isRental
+                                    ? const Color(0xFFE3F2FD)
+                                    : const Color(0xFFFFF3E0),
+                                item.isRental
+                                    ? const Color(0xFF1565C0)
+                                    : const Color(0xFFEF6C00),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -419,6 +434,7 @@ class _MarketScreenState extends State<MarketScreen> {
         id: item?.id,
         title: draft.title,
         category: draft.category,
+        listingType: draft.listingType,
         price: draft.price,
         location: draft.location,
         image: draft.image,
@@ -501,6 +517,7 @@ class MarketItemDraft {
   const MarketItemDraft({
     required this.title,
     required this.category,
+    required this.listingType,
     required this.price,
     required this.location,
     required this.image,
@@ -508,6 +525,7 @@ class MarketItemDraft {
 
   final String title;
   final String category;
+  final String listingType;
   final String price;
   final String location;
   final XFile? image;
@@ -530,6 +548,7 @@ class _MarketItemFormDialogState extends State<_MarketItemFormDialog> {
     'Machinery',
     'Equipment',
   ];
+  static const _listingTypes = ['For Sale', 'For Rent'];
 
   final _formKey = GlobalKey<FormState>();
   final _imagePicker = ImagePicker();
@@ -537,6 +556,8 @@ class _MarketItemFormDialogState extends State<_MarketItemFormDialog> {
   late final TextEditingController _priceController;
   late final TextEditingController _locationController;
   late String _category;
+  late String _listingType;
+  bool _listingTypeManuallySet = false;
   XFile? _selectedImage;
   Uint8List? _imageBytes;
   String? _imageError;
@@ -550,7 +571,14 @@ class _MarketItemFormDialogState extends State<_MarketItemFormDialog> {
     _priceController = TextEditingController(text: item?.price ?? '');
     _locationController = TextEditingController(text: item?.location ?? '');
     _category = item?.category ?? _categories.first;
+    _listingType = item?.listingType ?? _defaultListingType(_category);
+    _listingTypeManuallySet = item != null;
   }
+
+  String _defaultListingType(String category) =>
+      category == 'Machinery' || category == 'Equipment'
+      ? 'For Rent'
+      : 'For Sale';
 
   @override
   void dispose() {
@@ -610,16 +638,48 @@ class _MarketItemFormDialogState extends State<_MarketItemFormDialog> {
                       DropdownMenuItem(value: category, child: Text(category)),
                   ],
                   onChanged: (value) {
-                    if (value != null) setState(() => _category = value);
+                    if (value != null) {
+                      setState(() {
+                        _category = value;
+                        if (!_listingTypeManuallySet) {
+                          _listingType = _defaultListingType(value);
+                        }
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _listingType,
+                  decoration: const InputDecoration(
+                    labelText: 'Listing Type',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final listingType in _listingTypes)
+                      DropdownMenuItem(
+                        value: listingType,
+                        child: Text(listingType),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        _listingType = value;
+                        _listingTypeManuallySet = true;
+                      });
+                    }
                   },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _priceController,
                   maxLength: 80,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Price',
-                    hintText: 'e.g. LKR 4,500 / 10kg',
+                    hintText: _listingType == 'For Rent'
+                        ? 'e.g. LKR 3,500 / day'
+                        : 'e.g. LKR 4,500 / 10kg',
                     border: OutlineInputBorder(),
                   ),
                   validator: _requiredValidator,
@@ -723,6 +783,7 @@ class _MarketItemFormDialogState extends State<_MarketItemFormDialog> {
       MarketItemDraft(
         title: _titleController.text.trim(),
         category: _category,
+        listingType: _listingType,
         price: _priceController.text.trim(),
         location: _locationController.text.trim(),
         image: _selectedImage,

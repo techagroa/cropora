@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constant/app_colors.dart';
@@ -128,8 +130,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
           child: Column(
             children: [
               if (_isSaving) const LinearProgressIndicator(),
-
-              // Summary Card
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Container(
@@ -200,8 +200,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   ),
                 ),
               ),
-
-              // Filter Chips
               SizedBox(
                 height: 38,
                 child: ListView.builder(
@@ -239,44 +237,35 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-
-              // Entries List
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
-                    : filtered.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 80),
-                          Icon(
-                            Icons.receipt_long_outlined,
-                            size: 44,
-                            color: Colors.grey,
-                          ),
-                          SizedBox(height: 10),
-                          Center(
-                            child: Text(
-                              'No ledger entries yet. Tap Add to record income or expense.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.grey),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
+                    : ListView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemCount: filtered.isEmpty ? 3 : filtered.length + 2,
                         itemBuilder: (context, index) {
-                          final entry = filtered[index];
+                          if (index == 0) return _buildMonthlyChart();
+                          if (index == 1) return _buildCropSeasonChart();
+                          if (filtered.isEmpty) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: Text(
+                                'No ledger entries yet. Tap Add to record income or expense.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            );
+                          }
+
+                          final entry = filtered[index - 2];
                           final isIncome = entry.isIncome;
                           final color = isIncome
                               ? const Color(0xFF2E7D32)
                               : const Color(0xFFC62828);
 
                           return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -411,6 +400,229 @@ class _LedgerScreenState extends State<LedgerScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMonthlyChart() {
+    final now = DateTime.now();
+    final months = List.generate(6, (index) {
+      final date = DateTime(now.year, now.month - 5 + index);
+      return _MonthlyLedgerTotals(date: date);
+    });
+
+    for (final entry in _entries) {
+      for (final month in months) {
+        if (entry.createdAt.year == month.date.year &&
+            entry.createdAt.month == month.date.month) {
+          if (entry.isIncome) {
+            month.income += entry.amountLkr;
+          } else {
+            month.expenses += entry.amountLkr;
+          }
+          break;
+        }
+      }
+    }
+
+    final maximum = months.fold<double>(
+      0,
+      (value, month) => math.max(value, math.max(month.income, month.expenses)),
+    );
+    final double scale = maximum == 0 ? 1 : maximum.toDouble();
+    const monthLabels = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return _chartCard(
+      title: 'Monthly income and expenses',
+      child: Column(
+        children: [
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _ChartLegend(color: Color(0xFF2E7D32), label: 'Income'),
+              SizedBox(width: 16),
+              _ChartLegend(color: Color(0xFFC62828), label: 'Expenses'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 128,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final month in months)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              _buildChartBar(
+                                month.income,
+                                scale,
+                                const Color(0xFF2E7D32),
+                              ),
+                              const SizedBox(width: 3),
+                              _buildChartBar(
+                                month.expenses,
+                                scale,
+                                const Color(0xFFC62828),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          monthLabels[month.date.month - 1],
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCropSeasonChart() {
+    final totals = <String, _CropSeasonTotals>{};
+    for (final entry in _entries) {
+      final total = totals.putIfAbsent(
+        entry.cycleLabel,
+        () => _CropSeasonTotals(label: entry.cycleLabel),
+      );
+      if (entry.isIncome) {
+        total.income += entry.amountLkr;
+      } else {
+        total.expenses += entry.amountLkr;
+      }
+    }
+    final cycles = totals.values.toList()
+      ..sort((a, b) {
+        final totalA = a.income + a.expenses;
+        final totalB = b.income + b.expenses;
+        return totalB.compareTo(totalA);
+      });
+    final maximum = cycles.fold<double>(
+      0,
+      (value, cycle) => math.max(value, math.max(cycle.income, cycle.expenses)),
+    );
+    final double scale = maximum == 0 ? 1 : maximum.toDouble();
+
+    return _chartCard(
+      title: 'Income and expenses by crop and season',
+      child: cycles.isEmpty
+          ? const Text(
+              'Add ledger entries to see crop and season comparisons.',
+              style: TextStyle(color: Colors.grey),
+            )
+          : Column(
+              children: [
+                for (final cycle in cycles) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      cycle.label,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildHorizontalChartBar(
+                    label: 'Income',
+                    amount: cycle.income,
+                    maximum: scale,
+                    color: const Color(0xFF2E7D32),
+                  ),
+                  const SizedBox(height: 4),
+                  _buildHorizontalChartBar(
+                    label: 'Expenses',
+                    amount: cycle.expenses,
+                    maximum: scale,
+                    color: const Color(0xFFC62828),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _chartCard({required String title, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChartBar(double amount, double maximum, Color color) {
+    final height = amount == 0 ? 0.0 : (90 * amount / maximum).toDouble();
+    return Container(
+      width: 8,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+      ),
+    );
+  }
+
+  Widget _buildHorizontalChartBar({
+    required String label,
+    required double amount,
+    required double maximum,
+    required Color color,
+  }) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 58,
+          child: Text(label, style: const TextStyle(fontSize: 11)),
+        ),
+        Expanded(
+          child: LinearProgressIndicator(
+            value: (amount / maximum).toDouble(),
+            minHeight: 8,
+            color: color,
+            backgroundColor: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(_formatLkr(amount), style: const TextStyle(fontSize: 11)),
+      ],
     );
   }
 
@@ -605,5 +817,44 @@ class _LedgerScreenState extends State<LedgerScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _MonthlyLedgerTotals {
+  _MonthlyLedgerTotals({required this.date});
+
+  final DateTime date;
+  double income = 0;
+  double expenses = 0;
+}
+
+class _CropSeasonTotals {
+  _CropSeasonTotals({required this.label});
+
+  final String label;
+  double income = 0;
+  double expenses = 0;
+}
+
+class _ChartLegend extends StatelessWidget {
+  const _ChartLegend({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(fontSize: 11)),
+      ],
+    );
   }
 }
