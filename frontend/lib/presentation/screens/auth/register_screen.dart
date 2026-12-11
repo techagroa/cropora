@@ -1,4 +1,4 @@
-import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constant/app_colors.dart';
@@ -14,6 +14,8 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  static const List<String> _roles = ['Buyer', 'Seller', 'Both'];
+
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -21,6 +23,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final AuthService _authService = AuthService();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  String _selectedRole = 'Both';
   int _selectedLanguageIndex = 0; // 0: English, 1: Sinhala, 2: Tamil
 
   @override
@@ -249,6 +252,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 20),
 
+                const Text(
+                  'MARKETPLACE ROLE',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (var index = 0; index < _roles.length; index++) ...[
+                      if (index > 0) const SizedBox(width: 10),
+                      Expanded(child: _buildRoleOption(_roles[index])),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 20),
+
                 // Preferred Language Label
                 const Text(
                   'PREFERRED LANGUAGE',
@@ -344,11 +367,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await _authService.createAccount(
+      final credential = await _authService.createAccount(
         name: _fullNameController.text,
         email: _emailController.text,
         password: _passwordController.text,
       );
+      final user = credential.user;
+      if (user == null) {
+        throw StateError('Firebase did not return the newly created user.');
+      }
+
+      try {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'role': _selectedRole,
+          'createdAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } on FirebaseException catch (exception) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Account created, but could not save marketplace role: '
+                '${exception.message ?? exception.code}',
+              ),
+            ),
+          );
+        return;
+      }
+
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
@@ -364,9 +412,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
             content: Text(FirebaseAuthErrorMessage.fromException(exception)),
           ),
         );
+    } on StateError catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.message.toString())));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Widget _buildRoleOption(String role) {
+    final isSelected = _selectedRole == role;
+    return InkWell(
+      onTap: () => setState(() => _selectedRole = role),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFE8F5E9) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primaryAppColor
+                : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          role,
+          style: TextStyle(
+            color: isSelected
+                ? AppColors.primaryAppColor
+                : AppColors.primaryTextColor,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontSize: 14,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildLanguageOption(String label, int index) {

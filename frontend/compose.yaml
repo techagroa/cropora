@@ -1,0 +1,8 @@
+services:
+  cropora:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${CROPORA_PORT:-8080}:80"
+    restart: unless-stopped

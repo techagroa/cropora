@@ -1,0 +1,8 @@
+.dart_tool
+.flutter-plugins
+.flutter-plugins-dependencies
+.git
+.idea
+.packages
+build
+coverage
