@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constant/app_colors.dart';
+import '../../../core/routes/app_routes.dart';
 import '../../../core/services/weather_service.dart';
 import '../../../core/utils/user_display_name.dart';
 import '../../../widgets/bottom_navigation.dart';
@@ -58,6 +59,63 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() => _isLoadingWeather = false);
       }
+    }
+  }
+
+  void _onQuickActionTap(String label) {
+    switch (label) {
+      case 'Farm Ledger':
+        showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.white,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (context) => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Farm Ledger — 2026 Yala Paddy',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryTextColor,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Income: LKR 72,000  •  Expenses: LKR 48,500  •  Balance: LKR 23,500',
+                  style: TextStyle(fontSize: 13, color: Colors.grey),
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'Full offline-synced ledger entries can be connected here next.',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        );
+      case 'Weather':
+        _loadWeather();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Refreshing live weather...')),
+          );
+      case 'Knowledge':
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Agricultural Knowledge Hub is coming soon.'),
+            ),
+          );
+      case 'Marketplace':
+        Navigator.pushNamed(context, AppRoutes.market);
     }
   }
 
@@ -553,29 +611,40 @@ class _HomeScreenState extends State<HomeScreen> {
     required Color bgColor,
     required String label,
   }) {
-    return Container(
-      width: 78,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(10),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _onQuickActionTap(label),
+        child: SizedBox(
+          width: 78,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 22),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-            child: Icon(icon, color: iconColor, size: 22),
           ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-          ),
-        ],
+        ),
       ),
     );
   }
