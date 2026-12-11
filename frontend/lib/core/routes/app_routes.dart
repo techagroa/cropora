@@ -11,6 +11,8 @@ import '../../presentation/screens/navigations/home_screen.dart';
 import '../../presentation/screens/navigations/market_screen.dart';
 import '../../presentation/screens/navigations/profile_screen.dart';
 import '../../presentation/screens/plant_disease_screen.dart';
+import '../../presentation/screens/navigations/ledger_screen.dart';
+import '../../presentation/screens/notifications_screen.dart';
 
 class AppRoutes {
   static const String languageSelect = '/';
@@ -22,6 +24,8 @@ class AppRoutes {
   static const String community = '/community';
   static const String profile = '/profile';
   static const String plantDisease = '/plant-disease';
+  static const String ledger = '/ledger';
+  static const String notifications = '/notifications';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -45,6 +49,10 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const ProfileScreen());
       case plantDisease:
         return MaterialPageRoute(builder: (_) => const PlantDiseaseScreen());
+      case ledger:
+        return MaterialPageRoute(builder: (_) => const LedgerScreen());
+      case notifications:
+        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

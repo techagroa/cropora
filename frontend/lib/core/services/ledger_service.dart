@@ -4,10 +4,7 @@ import '../models/ledger_entry.dart';
 import 'local_db_service.dart';
 
 class LedgerSummary {
-  const LedgerSummary({
-    required this.totalIncome,
-    required this.totalExpenses,
-  });
+  const LedgerSummary({required this.totalIncome, required this.totalExpenses});
 
   final double totalIncome;
   final double totalExpenses;
