@@ -13,6 +13,9 @@ class MarketItem {
     required this.ownerId,
     required this.imageBytes,
     this.sellerRole = 'Seller',
+    this.status = 'active',
+    this.completedBy,
+    this.counterpartyCompletionId,
   });
 
   final String id;
@@ -24,8 +27,12 @@ class MarketItem {
   final String ownerId;
   final Uint8List imageBytes;
   final String sellerRole;
+  final String status;
+  final String? completedBy;
+  final String? counterpartyCompletionId;
 
   bool get isRental => listingType.toLowerCase() == 'for rent';
+  bool get isCompleted => status == 'completed';
 
   factory MarketItem.fromDocument(
     QueryDocumentSnapshot<Map<String, dynamic>> document,
@@ -60,6 +67,32 @@ class MarketItem {
         (rawSellerRole is String && rawSellerRole.trim().isNotEmpty)
         ? rawSellerRole.trim()
         : 'Seller';
+    final rawStatus = data['status'];
+    if (rawStatus != null &&
+        (rawStatus is! String ||
+            (rawStatus != 'active' && rawStatus != 'completed'))) {
+      throw const FormatException('Market listing has an invalid status.');
+    }
+    final rawCompletedBy = data['completedBy'];
+    if (rawCompletedBy != null &&
+        (rawCompletedBy is! String || rawCompletedBy.trim().isEmpty)) {
+      throw const FormatException(
+        'Market listing has an invalid completion owner.',
+      );
+    }
+    if (rawStatus == 'completed' && rawCompletedBy == null) {
+      throw const FormatException(
+        'Completed market listing is missing its completion owner.',
+      );
+    }
+    final rawCounterpartyCompletionId = data['counterpartyCompletionId'];
+    if (rawCounterpartyCompletionId != null &&
+        (rawCounterpartyCompletionId is! String ||
+            rawCounterpartyCompletionId.trim().isEmpty)) {
+      throw const FormatException(
+        'Market listing has an invalid counterparty completion.',
+      );
+    }
 
     return MarketItem(
       id: document.id,
@@ -71,6 +104,11 @@ class MarketItem {
       ownerId: requiredString('ownerId'),
       imageBytes: imageData.bytes,
       sellerRole: sellerRole,
+      status: rawStatus is String ? rawStatus : 'active',
+      completedBy: rawCompletedBy is String ? rawCompletedBy : null,
+      counterpartyCompletionId: rawCounterpartyCompletionId is String
+          ? rawCounterpartyCompletionId
+          : null,
     );
   }
 }

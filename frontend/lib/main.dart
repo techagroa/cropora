@@ -44,6 +44,16 @@ class CroporaApp extends StatelessWidget {
           return MaterialApp(
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
+            builder: (context, child) => Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1440),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: double.infinity,
+                  child: child,
+                ),
+              ),
+            ),
             locale: language.locale,
             themeMode: themeMode,
             theme: ThemeData(

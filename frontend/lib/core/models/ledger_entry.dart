@@ -1,6 +1,7 @@
 class LedgerEntry {
   const LedgerEntry({
     this.id,
+    this.externalId,
     required this.type,
     required this.season,
     required this.crop,
@@ -11,6 +12,7 @@ class LedgerEntry {
   });
 
   final int? id;
+  final String? externalId;
   final String type; // 'income' or 'expense'
   final String season;
   final String crop;
@@ -26,6 +28,7 @@ class LedgerEntry {
   Map<String, Object?> toMap() {
     return <String, Object?>{
       if (id != null) 'id': id,
+      if (externalId != null) 'external_id': externalId,
       'type': type,
       'season': season,
       'crop': crop,
@@ -38,6 +41,7 @@ class LedgerEntry {
 
   factory LedgerEntry.fromMap(Map<String, Object?> map) {
     final rawType = map['type'];
+    final rawExternalId = map['external_id'];
     final rawSeason = map['season'];
     final rawCrop = map['crop'];
     final rawCategory = map['category'];
@@ -71,6 +75,7 @@ class LedgerEntry {
 
     return LedgerEntry(
       id: map['id'] is int ? map['id'] as int : null,
+      externalId: rawExternalId is String ? rawExternalId : null,
       type: rawType,
       season: rawSeason.trim(),
       crop: rawCrop.trim(),
