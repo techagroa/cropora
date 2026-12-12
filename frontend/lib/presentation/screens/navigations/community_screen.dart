@@ -473,8 +473,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               DropdownMenuItem(value: c, child: Text(c)),
                           ],
                           onChanged: (val) {
-                            if (val != null)
+                            if (val != null) {
                               setDialogState(() => category = val);
+                            }
                           },
                         ),
                         const SizedBox(height: 12),
