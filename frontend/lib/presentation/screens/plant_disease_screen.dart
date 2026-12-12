@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/constant/app_colors.dart';
 import '../../core/models/plant_disease_prediction.dart';
 import '../../core/services/plant_disease_service.dart';
+import '../../widgets/responsive_content.dart';
 
 class PlantDiseaseScreen extends StatefulWidget {
   const PlantDiseaseScreen({super.key});
@@ -38,87 +39,92 @@ class _PlantDiseaseScreenState extends State<PlantDiseaseScreen> {
         backgroundColor: Colors.transparent,
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text(
-              'Check a plant leaf',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryTextColor,
+        child: ResponsiveContent(
+          maxWidth: 900,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'Check a plant leaf',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryTextColor,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Choose a clear leaf photo to get a prediction from the plant '
-              'disease classifier.',
-              style: TextStyle(color: Colors.black54),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              height: 260,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE0E0E0)),
+              const SizedBox(height: 8),
+              const Text(
+                'Choose a clear leaf photo to get a prediction from the plant '
+                'disease classifier.',
+                style: TextStyle(color: Colors.black54),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: _imageBytes == null
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.eco_outlined,
-                            size: 52,
-                            color: AppColors.primaryAppColor,
-                          ),
-                          SizedBox(height: 8),
-                          Text('Your leaf photo will appear here'),
-                        ],
-                      ),
-                    )
-                  : Image.memory(_imageBytes!, fit: BoxFit.contain),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _isLoading ? null : _chooseImage,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(
-                _selectedImage == null ? 'Choose a leaf photo' : 'Change photo',
+              const SizedBox(height: 20),
+              Container(
+                height: 260,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE0E0E0)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: _imageBytes == null
+                    ? const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.eco_outlined,
+                              size: 52,
+                              color: AppColors.primaryAppColor,
+                            ),
+                            SizedBox(height: 8),
+                            Text('Your leaf photo will appear here'),
+                          ],
+                        ),
+                      )
+                    : Image.memory(_imageBytes!, fit: BoxFit.contain),
               ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: _isLoading || _selectedImage == null
-                  ? null
-                  : _classifyImage,
-              icon: _isLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.search),
-              label: Text(_isLoading ? 'Analyzing...' : 'Check for disease'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryAppColor,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-            if (_errorMessage != null) ...[
               const SizedBox(height: 16),
-              _buildError(_errorMessage!),
+              OutlinedButton.icon(
+                onPressed: _isLoading ? null : _chooseImage,
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(
+                  _selectedImage == null
+                      ? 'Choose a leaf photo'
+                      : 'Change photo',
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _isLoading || _selectedImage == null
+                    ? null
+                    : _classifyImage,
+                icon: _isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.search),
+                label: Text(_isLoading ? 'Analyzing...' : 'Check for disease'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryAppColor,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 16),
+                _buildError(_errorMessage!),
+              ],
+              if (_prediction != null) ...[
+                const SizedBox(height: 16),
+                _buildPrediction(_prediction!),
+              ],
             ],
-            if (_prediction != null) ...[
-              const SizedBox(height: 16),
-              _buildPrediction(_prediction!),
-            ],
-          ],
+          ),
         ),
       ),
     );

@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../../core/constant/app_colors.dart';
 import '../../../core/models/ledger_entry.dart';
 import '../../../core/services/ledger_service.dart';
+import '../../../core/utils/currency_format.dart';
 import '../../../widgets/bottom_navigation.dart';
+import '../../../widgets/responsive_content.dart';
 
 class LedgerScreen extends StatefulWidget {
   const LedgerScreen({super.key});
@@ -31,10 +33,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   Future<void> _loadEntries() async {
     setState(() => _isLoading = true);
+    Object? syncError;
+    try {
+      await _ledgerService.syncMarketplaceEntries();
+    } catch (error) {
+      syncError = error;
+    }
+
     try {
       final list = await _ledgerService.getEntries();
       if (mounted) {
         setState(() => _entries = list);
+      }
+      if (syncError != null && mounted) {
+        _showSnack('Could not sync marketplace transactions: $syncError');
       }
     } catch (error) {
       if (mounted) {
@@ -45,20 +57,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
         setState(() => _isLoading = false);
       }
     }
-  }
-
-  String _formatLkr(double value) {
-    final rounded = value.round();
-    final isNegative = rounded < 0;
-    final digits = rounded.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(digits[i]);
-    }
-    return '${isNegative ? '-' : ''}LKR ${buffer.toString()}';
   }
 
   String _formatDate(DateTime date) {
@@ -125,238 +123,244 @@ class _LedgerScreenState extends State<LedgerScreen> {
         ],
       ),
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadEntries,
-          child: Column(
-            children: [
-              if (_isSaving) const LinearProgressIndicator(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Financial Overview',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryTextColor,
-                            ),
-                          ),
-                          Text(
-                            latestCycle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSummaryTile(
-                              label: 'Income',
-                              amount: _formatLkr(summary.totalIncome),
-                              color: const Color(0xFF2E7D32),
-                              bgColor: const Color(0xFFE8F5E9),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildSummaryTile(
-                              label: 'Expenses',
-                              amount: _formatLkr(summary.totalExpenses),
-                              color: const Color(0xFFC62828),
-                              bgColor: const Color(0xFFFFEBEE),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildSummaryTile(
-                              label: 'Balance',
-                              amount: _formatLkr(summary.balance),
-                              color: summary.balance >= 0
-                                  ? const Color(0xFF2E7D32)
-                                  : const Color(0xFFC62828),
-                              bgColor: summary.balance >= 0
-                                  ? const Color(0xFFE8F5E9)
-                                  : const Color(0xFFFFEBEE),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(
-                height: 38,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _filters.length,
-                  itemBuilder: (context, index) {
-                    final isSelected = _selectedFilterIndex == index;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(
-                          _filters[index],
-                          style: TextStyle(
-                            color: isSelected ? Colors.white : Colors.grey[700],
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            fontSize: 13,
-                          ),
-                        ),
-                        selected: isSelected,
-                        selectedColor: AppColors.primaryAppColor,
-                        backgroundColor: const Color(0xFFEAEAEA),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: const BorderSide(color: Colors.transparent),
-                        ),
-                        showCheckmark: false,
-                        onSelected: (_) =>
-                            setState(() => _selectedFilterIndex = index),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                        itemCount: filtered.isEmpty ? 3 : filtered.length + 2,
-                        itemBuilder: (context, index) {
-                          if (index == 0) return _buildMonthlyChart();
-                          if (index == 1) return _buildCropSeasonChart();
-                          if (filtered.isEmpty) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 24),
-                              child: Text(
-                                'No ledger entries yet. Tap Add to record income or expense.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.grey),
+        child: ResponsiveContent(
+          maxWidth: 1200,
+          child: RefreshIndicator(
+            onRefresh: _loadEntries,
+            child: Column(
+              children: [
+                if (_isSaving) const LinearProgressIndicator(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Financial Overview',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primaryTextColor,
                               ),
-                            );
-                          }
-
-                          final entry = filtered[index - 2];
-                          final isIncome = entry.isIncome;
-                          final color = isIncome
-                              ? const Color(0xFF2E7D32)
-                              : const Color(0xFFC62828);
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
                             ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: isIncome
-                                        ? const Color(0xFFE8F5E9)
-                                        : const Color(0xFFFFEBEE),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(
-                                    isIncome
-                                        ? Icons.trending_up
-                                        : Icons.trending_down,
-                                    color: color,
-                                    size: 20,
-                                  ),
+                            Text(
+                              latestCycle,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildSummaryTile(
+                                label: 'Income',
+                                amount: formatLkr(summary.totalIncome),
+                                color: const Color(0xFF2E7D32),
+                                bgColor: const Color(0xFFE8F5E9),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _buildSummaryTile(
+                                label: 'Expenses',
+                                amount: formatLkr(summary.totalExpenses),
+                                color: const Color(0xFFC62828),
+                                bgColor: const Color(0xFFFFEBEE),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _buildSummaryTile(
+                                label: 'Balance',
+                                amount: formatLkr(summary.balance),
+                                color: summary.balance >= 0
+                                    ? const Color(0xFF2E7D32)
+                                    : const Color(0xFFC62828),
+                                bgColor: summary.balance >= 0
+                                    ? const Color(0xFFE8F5E9)
+                                    : const Color(0xFFFFEBEE),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 38,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _filters.length,
+                    itemBuilder: (context, index) {
+                      final isSelected = _selectedFilterIndex == index;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(
+                            _filters[index],
+                            style: TextStyle(
+                              color: isSelected
+                                  ? Colors.white
+                                  : Colors.grey[700],
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              fontSize: 13,
+                            ),
+                          ),
+                          selected: isSelected,
+                          selectedColor: AppColors.primaryAppColor,
+                          backgroundColor: const Color(0xFFEAEAEA),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: const BorderSide(color: Colors.transparent),
+                          ),
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _selectedFilterIndex = index),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                          itemCount: filtered.isEmpty ? 3 : filtered.length + 2,
+                          itemBuilder: (context, index) {
+                            if (index == 0) return _buildMonthlyChart();
+                            if (index == 1) return _buildCropSeasonChart();
+                            if (filtered.isEmpty) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 24),
+                                child: Text(
+                                  'No ledger entries yet. Tap Add to record income or expense.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Colors.grey),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        entry.category,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primaryTextColor,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${entry.cycleLabel} · ${_formatDate(entry.createdAt)}',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                      if (entry.note.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
+                              );
+                            }
+
+                            final entry = filtered[index - 2];
+                            final isIncome = entry.isIncome;
+                            final color = isIncome
+                                ? const Color(0xFF2E7D32)
+                                : const Color(0xFFC62828);
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: isIncome
+                                          ? const Color(0xFFE8F5E9)
+                                          : const Color(0xFFFFEBEE),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      isIncome
+                                          ? Icons.trending_up
+                                          : Icons.trending_down,
+                                      color: color,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
                                         Text(
-                                          entry.note,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
+                                          entry.category,
                                           style: const TextStyle(
-                                            fontSize: 12,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primaryTextColor,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${entry.cycleLabel} · ${_formatDate(entry.createdAt)}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
                                             color: Colors.grey,
                                           ),
                                         ),
+                                        if (entry.note.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            entry.note,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ],
                                       ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        '${isIncome ? '+' : '-'}${formatLkr(entry.amountLkr)}',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: color,
+                                        ),
+                                      ),
+                                      if (entry.id != null &&
+                                          entry.externalId == null)
+                                        IconButton(
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(
+                                            Icons.delete_outline,
+                                            size: 18,
+                                            color: Colors.grey,
+                                          ),
+                                          onPressed: () => _deleteEntry(entry),
+                                        ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      '${isIncome ? '+' : '-'}${_formatLkr(entry.amountLkr)}',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: color,
-                                      ),
-                                    ),
-                                    if (entry.id != null)
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        icon: const Icon(
-                                          Icons.delete_outline,
-                                          size: 18,
-                                          color: Colors.grey,
-                                        ),
-                                        onPressed: () => _deleteEntry(entry),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -621,7 +625,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Text(_formatLkr(amount), style: const TextStyle(fontSize: 11)),
+        Text(formatLkr(amount), style: const TextStyle(fontSize: 11)),
       ],
     );
   }
@@ -641,8 +645,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('New Ledger Entry'),
-          content: SizedBox(
-            width: 420,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
               child: Form(
                 key: formKey,

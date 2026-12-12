@@ -6,6 +6,7 @@ import '../../core/constant/app_colors.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/services/local_db_service.dart';
 import '../../widgets/bottom_navigation.dart';
+import '../../widgets/responsive_content.dart';
 
 class _ActivityNotification {
   const _ActivityNotification({
@@ -87,6 +88,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         .snapshots();
   }
 
+  String _formatTimestamp(DateTime timestamp) {
+    final elapsed = DateTime.now().difference(timestamp);
+    if (elapsed.inDays > 0) {
+      final month = timestamp.month.toString().padLeft(2, '0');
+      final day = timestamp.day.toString().padLeft(2, '0');
+      return '${timestamp.year}-$month-$day';
+    }
+    if (elapsed.inHours > 0) return '${elapsed.inHours}h ago';
+    if (elapsed.inMinutes > 0) return '${elapsed.inMinutes}m ago';
+    return 'Just now';
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -110,136 +123,142 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
       ),
       body: SafeArea(
-        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: _communityStream(),
-          builder: (context, snapshot) {
-            final combined = <_ActivityNotification>[..._scanItems];
+        child: ResponsiveContent(
+          maxWidth: 920,
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _communityStream(),
+            builder: (context, snapshot) {
+              final combined = <_ActivityNotification>[..._scanItems];
 
-            if (snapshot.hasData) {
-              for (final doc in snapshot.data!.docs) {
-                final data = doc.data();
-                final title = data['title'];
-                final author = data['authorName'];
-                final authorId = data['authorId'];
-                if (title is! String || title.trim().isEmpty) continue;
-                final isOwn =
-                    currentUserId != null && authorId == currentUserId;
-                combined.add(
-                  _ActivityNotification(
-                    id: 'post_${doc.id}',
-                    title: isOwn ? 'Your post: $title' : 'Community: $title',
-                    subtitle: author is String && author.isNotEmpty
-                        ? 'Posted by $author'
-                        : 'Farmer Community discussion',
-                    timestampText: 'Live',
-                    icon: Icons.forum_outlined,
-                    targetRoute: AppRoutes.community,
+              if (snapshot.hasData) {
+                for (final doc in snapshot.data!.docs) {
+                  final data = doc.data();
+                  final title = data['title'];
+                  final author = data['authorName'];
+                  final authorId = data['authorId'];
+                  final createdAt = data['createdAt'];
+                  if (title is! String || title.trim().isEmpty) continue;
+                  final isOwn =
+                      currentUserId != null && authorId == currentUserId;
+                  combined.add(
+                    _ActivityNotification(
+                      id: 'post_${doc.id}',
+                      title: isOwn ? 'Your post: $title' : 'Community: $title',
+                      subtitle: author is String && author.isNotEmpty
+                          ? 'Posted by $author'
+                          : 'Farmer Community discussion',
+                      timestampText: createdAt is Timestamp
+                          ? _formatTimestamp(createdAt.toDate())
+                          : '',
+                      icon: Icons.forum_outlined,
+                      targetRoute: AppRoutes.community,
+                    ),
+                  );
+                }
+              }
+
+              if (_loadingScans && combined.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (combined.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.notifications_none_outlined,
+                          size: 44,
+                          color: Colors.grey,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          snapshot.hasError
+                              ? 'Could not load live notifications.'
+                              : 'No notifications yet.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }
-            }
 
-            if (_loadingScans && combined.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
-            }
+              return RefreshIndicator(
+                onRefresh: _loadScanNotifications,
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  itemCount: combined.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = combined[index];
+                    final isRead = _readIds.contains(item.id);
 
-            if (combined.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.notifications_none_outlined,
-                        size: 44,
-                        color: Colors.grey,
+                    return Material(
+                      color: isRead ? Colors.white : const Color(0xFFF9FCF9),
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        leading: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F5E9),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            item.icon,
+                            color: AppColors.primaryAppColor,
+                            size: 22,
+                          ),
+                        ),
+                        title: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: isRead
+                                ? FontWeight.w500
+                                : FontWeight.bold,
+                            color: AppColors.primaryTextColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          item.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        trailing: item.timestampText.isEmpty
+                            ? null
+                            : Text(
+                                item.timestampText,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                        onTap: () {
+                          setState(() => _readIds.add(item.id));
+                          Navigator.pushNamed(context, item.targetRoute);
+                        },
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        snapshot.hasError
-                            ? 'Could not load live notifications.'
-                            : 'No notifications yet.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               );
-            }
-
-            return RefreshIndicator(
-              onRefresh: _loadScanNotifications,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                itemCount: combined.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final item = combined[index];
-                  final isRead = _readIds.contains(item.id);
-
-                  return Material(
-                    color: isRead ? Colors.white : const Color(0xFFF9FCF9),
-                    borderRadius: BorderRadius.circular(16),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      leading: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          item.icon,
-                          color: AppColors.primaryAppColor,
-                          size: 22,
-                        ),
-                      ),
-                      title: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: isRead
-                              ? FontWeight.w500
-                              : FontWeight.bold,
-                          color: AppColors.primaryTextColor,
-                        ),
-                      ),
-                      subtitle: Text(
-                        item.subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      trailing: item.timestampText.isEmpty
-                          ? null
-                          : Text(
-                              item.timestampText,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ),
-                            ),
-                      onTap: () {
-                        setState(() => _readIds.add(item.id));
-                        Navigator.pushNamed(context, item.targetRoute);
-                      },
-                    ),
-                  );
-                },
-              ),
-            );
-          },
+            },
+          ),
         ),
       ),
       bottomNavigationBar: const CustomBottomNavigationBar(currentIndex: 0),

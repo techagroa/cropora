@@ -6,6 +6,7 @@ import '../../../core/constant/app_colors.dart';
 import '../../../core/models/community_post.dart';
 import '../../../core/services/community_service.dart';
 import '../../../widgets/bottom_navigation.dart';
+import '../../../widgets/responsive_content.dart';
 
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
@@ -47,255 +48,260 @@ class _CommunityScreenState extends State<CommunityScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7F4),
       body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isSaving) const LinearProgressIndicator(),
+        child: ResponsiveContent(
+          maxWidth: 1180,
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_isSaving) const LinearProgressIndicator(),
 
-                // Header Title & Subtitle
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Farmer Community',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryTextColor,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Learn, share and discuss with fellow farmers',
-                        style: TextStyle(fontSize: 14, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Search Bar
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFEFEF),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.green.shade100,
-                        width: 1,
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) => setState(
-                        () => _searchQuery = value.trim().toLowerCase(),
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Search discussions...',
-                        hintStyle: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 14,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: Colors.grey,
-                          size: 20,
-                        ),
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: Colors.grey,
-                                  size: 18,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              ),
-                        prefixIconConstraints:
-                            const BoxConstraints(minWidth: 32),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Category Chips
-                SizedBox(
-                  height: 38,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    itemCount: _categories.length,
-                    itemBuilder: (context, index) {
-                      final isSelected = _selectedCategoryIndex == index;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: ChoiceChip(
-                          label: Text(
-                            _categories[index],
-                            style: TextStyle(
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.grey.shade700,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              fontSize: 13,
-                            ),
-                          ),
-                          selected: isSelected,
-                          selectedColor: AppColors.primaryAppColor,
-                          backgroundColor: const Color(0xFFEAEAEA),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: const BorderSide(color: Colors.transparent),
-                          ),
-                          showCheckmark: false,
-                          onSelected: (_) =>
-                              setState(() => _selectedCategoryIndex = index),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Status Pill
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
+                  // Header Title & Subtitle
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.wifi, size: 14, color: Color(0xFF2E7D32)),
-                        SizedBox(width: 6),
                         Text(
-                          'Online — community is synced',
+                          'Farmer Community',
                           style: TextStyle(
-                            color: Color(0xFF2E7D32),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryTextColor,
                           ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Learn, share and discuss with fellow farmers',
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
                         ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 16),
 
-                // Live Firestore Discussion List
-                Expanded(
-                  child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: _postsStream,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return _buildMessage(
-                          'Could not load discussions: ${snapshot.error}',
-                          icon: Icons.error_outline,
-                        );
-                      }
-                      if (!snapshot.hasData) {
-                        return const Center(
-                          child: CircularProgressIndicator(),
-                        );
-                      }
+                  // Search Bar
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFEFEF),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.green.shade100,
+                          width: 1,
+                        ),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) => setState(
+                          () => _searchQuery = value.trim().toLowerCase(),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Search discussions...',
+                          hintStyle: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 14,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            color: Colors.grey,
+                            size: 20,
+                          ),
+                          suffixIcon: _searchQuery.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(
+                                    Icons.close,
+                                    color: Colors.grey,
+                                    size: 18,
+                                  ),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                ),
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 32,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
 
-                      final posts = <CommunityPost>[];
-                      final invalidPosts = <String>[];
-                      final selectedCategory =
-                          _categories[_selectedCategoryIndex];
-
-                      for (final document in snapshot.data!.docs) {
-                        try {
-                          final post = CommunityPost.fromDocument(document);
-                          final matchesCategory =
-                              selectedCategory == 'All' ||
-                              post.category == selectedCategory;
-                          final searchText =
-                              '${post.title} ${post.body} ${post.authorName} ${post.category}'
-                                  .toLowerCase();
-                          if (matchesCategory &&
-                              searchText.contains(_searchQuery)) {
-                            posts.add(post);
-                          }
-                        } on FormatException catch (error) {
-                          invalidPosts.add(
-                            '${document.id}: ${error.message}',
-                          );
-                        }
-                      }
-
-                      if (posts.isEmpty && invalidPosts.isEmpty) {
-                        return _buildMessage(
-                          snapshot.data!.docs.isEmpty
-                              ? 'No discussions yet. Tap + to start one.'
-                              : 'No discussions match your search.',
-                          icon: Icons.forum_outlined,
-                        );
-                      }
-
-                      final currentUserId =
-                          FirebaseAuth.instance.currentUser?.uid;
-
-                      return ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-                        children: [
-                          for (final post in posts) ...[
-                            _buildCommunityPostCard(
-                              post,
-                              isOwner: post.authorId == currentUserId,
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          for (final error in invalidPosts)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _buildMessage(
-                                'Could not display post $error',
-                                icon: Icons.error_outline,
+                  // Category Chips
+                  SizedBox(
+                    height: 38,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      itemCount: _categories.length,
+                      itemBuilder: (context, index) {
+                        final isSelected = _selectedCategoryIndex == index;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: ChoiceChip(
+                            label: Text(
+                              _categories[index],
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : Colors.grey.shade700,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 13,
                               ),
                             ),
-                        ],
-                      );
-                    },
+                            selected: isSelected,
+                            selectedColor: AppColors.primaryAppColor,
+                            backgroundColor: const Color(0xFFEAEAEA),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              side: const BorderSide(color: Colors.transparent),
+                            ),
+                            showCheckmark: false,
+                            onSelected: (_) =>
+                                setState(() => _selectedCategoryIndex = index),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 12),
 
-            // Floating Action Button (Fixed)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: FloatingActionButton(
-                onPressed: _isSaving ? null : _showCreatePostDialog,
-                backgroundColor: AppColors.primaryAppColor,
-                shape: const CircleBorder(),
-                child: const Icon(Icons.add, color: Colors.white, size: 28),
+                  // Status Pill
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.wifi, size: 14, color: Color(0xFF2E7D32)),
+                          SizedBox(width: 6),
+                          Text(
+                            'Community updates appear in real time',
+                            style: TextStyle(
+                              color: Color(0xFF2E7D32),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Live Firestore Discussion List
+                  Expanded(
+                    child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: _postsStream,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return _buildMessage(
+                            'Could not load discussions: ${snapshot.error}',
+                            icon: Icons.error_outline,
+                          );
+                        }
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+
+                        final posts = <CommunityPost>[];
+                        final invalidPosts = <String>[];
+                        final selectedCategory =
+                            _categories[_selectedCategoryIndex];
+
+                        for (final document in snapshot.data!.docs) {
+                          try {
+                            final post = CommunityPost.fromDocument(document);
+                            final matchesCategory =
+                                selectedCategory == 'All' ||
+                                post.category == selectedCategory;
+                            final searchText =
+                                '${post.title} ${post.body} ${post.authorName} ${post.category}'
+                                    .toLowerCase();
+                            if (matchesCategory &&
+                                searchText.contains(_searchQuery)) {
+                              posts.add(post);
+                            }
+                          } on FormatException catch (error) {
+                            invalidPosts.add(
+                              '${document.id}: ${error.message}',
+                            );
+                          }
+                        }
+
+                        if (posts.isEmpty && invalidPosts.isEmpty) {
+                          return _buildMessage(
+                            snapshot.data!.docs.isEmpty
+                                ? 'No discussions yet. Tap + to start one.'
+                                : 'No discussions match your search.',
+                            icon: Icons.forum_outlined,
+                          );
+                        }
+
+                        final currentUserId =
+                            FirebaseAuth.instance.currentUser?.uid;
+
+                        return ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+                          children: [
+                            for (final post in posts) ...[
+                              _buildCommunityPostCard(
+                                post,
+                                isOwner: post.authorId == currentUserId,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            for (final error in invalidPosts)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _buildMessage(
+                                  'Could not display post $error',
+                                  icon: Icons.error_outline,
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+
+              // Floating Action Button (Fixed)
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: FloatingActionButton(
+                  onPressed: _isSaving ? null : _showCreatePostDialog,
+                  backgroundColor: AppColors.primaryAppColor,
+                  shape: const CircleBorder(),
+                  child: const Icon(Icons.add, color: Colors.white, size: 28),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: const CustomBottomNavigationBar(currentIndex: 3),
@@ -318,10 +324,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildCommunityPostCard(
-    CommunityPost post, {
-    required bool isOwner,
-  }) {
+  Widget _buildCommunityPostCard(CommunityPost post, {required bool isOwner}) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => _openPostThread(post),
@@ -443,81 +446,85 @@ class _CommunityScreenState extends State<CommunityScreen> {
         ? 'Paddy'
         : _categories[_selectedCategoryIndex];
 
-    final draft = await showDialog<({String category, String title, String body})>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('New discussion'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      initialValue: category,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final c in _categories.where((c) => c != 'All'))
-                          DropdownMenuItem(value: c, child: Text(c)),
+    final draft =
+        await showDialog<({String category, String title, String body})>(
+          context: context,
+          builder: (context) => StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('New discussion'),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DropdownButtonFormField<String>(
+                          initialValue: category,
+                          decoration: const InputDecoration(
+                            labelText: 'Category',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            for (final c in _categories.where(
+                              (c) => c != 'All',
+                            ))
+                              DropdownMenuItem(value: c, child: Text(c)),
+                          ],
+                          onChanged: (val) {
+                            if (val != null)
+                              setDialogState(() => category = val);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: titleController,
+                          maxLength: 140,
+                          decoration: const InputDecoration(
+                            labelText: 'Title',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (v) =>
+                              v == null || v.trim().isEmpty ? 'Required' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: bodyController,
+                          maxLines: 4,
+                          maxLength: 1000,
+                          decoration: const InputDecoration(
+                            labelText: 'Details',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (v) =>
+                              v == null || v.trim().isEmpty ? 'Required' : null,
+                        ),
                       ],
-                      onChanged: (val) {
-                        if (val != null) setDialogState(() => category = val);
-                      },
                     ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: titleController,
-                      maxLength: 140,
-                      decoration: const InputDecoration(
-                        labelText: 'Title',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: bodyController,
-                      maxLines: 4,
-                      maxLength: 1000,
-                      decoration: const InputDecoration(
-                        labelText: 'Details',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Required' : null,
-                    ),
-                  ],
+                  ),
                 ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    if (!formKey.currentState!.validate()) return;
+                    Navigator.pop(context, (
+                      category: category,
+                      title: titleController.text.trim(),
+                      body: bodyController.text.trim(),
+                    ));
+                  },
+                  child: const Text('Publish'),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(context, (
-                  category: category,
-                  title: titleController.text.trim(),
-                  body: bodyController.text.trim(),
-                ));
-              },
-              child: const Text('Publish'),
-            ),
-          ],
-        ),
-      ),
-    );
+        );
 
     titleController.dispose();
     bodyController.dispose();

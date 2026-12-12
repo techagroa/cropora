@@ -15,7 +15,7 @@ class LocalDbService {
   static final LocalDbService instance = LocalDbService._();
 
   static const String _dbName = 'cropora_local.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
   static const int _defaultScanLimit = 20;
   static const String _webScanHistoryKey = 'web_scan_history';
   static const String _webLedgerEntriesKey = 'web_ledger_entries';
@@ -59,6 +59,14 @@ class LocalDbService {
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
         if (oldVersion < 2) {
           await LedgerService.createTable(db);
+        } else if (oldVersion < 3) {
+          await db.execute(
+            'ALTER TABLE ledger_entries ADD COLUMN external_id TEXT',
+          );
+          await db.execute(
+            'CREATE UNIQUE INDEX ledger_entries_external_id '
+            'ON ledger_entries (external_id)',
+          );
         }
       },
     );
@@ -148,6 +156,14 @@ class LocalDbService {
     final db = await database;
     if (db == null) {
       final rows = await _readWebRows(_webLedgerEntriesKey);
+      final externalId = row['external_id'];
+      if (externalId is String &&
+          rows.any((entry) => entry['external_id'] == externalId)) {
+        return rows.firstWhere(
+              (entry) => entry['external_id'] == externalId,
+            )['id']!
+            as int;
+      }
       final id = _nextId(rows);
       rows.add({...row, 'id': id});
       await _saveWebRows(_webLedgerEntriesKey, rows);
@@ -155,7 +171,11 @@ class LocalDbService {
     }
 
     await LedgerService.createTable(db);
-    return db.insert('ledger_entries', row);
+    return db.insert(
+      'ledger_entries',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
   }
 
   Future<int> deleteLedgerRow(int id) async {
