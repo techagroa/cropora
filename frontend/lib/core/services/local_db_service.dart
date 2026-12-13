@@ -15,7 +15,7 @@ class LocalDbService {
   static final LocalDbService instance = LocalDbService._();
 
   static const String _dbName = 'cropora_local.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
   static const int _defaultScanLimit = 20;
   static const String _webScanHistoryKey = 'web_scan_history';
   static const String _webLedgerEntriesKey = 'web_ledger_entries';
