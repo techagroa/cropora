@@ -8,7 +8,7 @@ RUN flutter pub get
 COPY . .
 RUN flutter build web --release --base-href /
 
-FROM nginx:1.27-alpine
+FROM nginx:alpine:latest
 
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html
